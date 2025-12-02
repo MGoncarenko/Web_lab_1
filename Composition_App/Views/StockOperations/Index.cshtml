@@ -1,0 +1,45 @@
+﻿@model IEnumerable<Composition_App.Models.StockOperation>
+
+@{
+    ViewData["Title"] = "Операції складу";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">Додати операцію</a>
+</p>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Дата</th>
+            <th>Товар</th>
+            <th>Тип</th>
+            <th>Зміна</th>
+            <th>Залишок після</th>
+            <th>Працівник</th>
+            <th class="text-end"></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var op in Model)
+        {
+            <tr>
+                <td>@op.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                <td>@op.Product?.Name</td>
+                <td>@op.OperationType.GetDisplayName()</td>
+                <td>@op.QuantityChange.ToString("0.###")</td>
+                <td>@(op.StockAfterOperation?.ToString("0.###") ?? "-")</td>
+                <td>@op.Employee?.FullName</td>
+                <td class="text-end">
+                    <a asp-action="Details" asp-route-id="@op.Id" class="btn btn-sm btn-outline-secondary">Деталі</a>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a asp-action="Delete" asp-route-id="@op.Id" class="btn btn-sm btn-outline-danger">Видалити</a>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

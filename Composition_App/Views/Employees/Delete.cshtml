@@ -1,0 +1,28 @@
+﻿@model Composition_App.Models.Employee
+
+@{
+    ViewData["Title"] = "Деактивувати працівника";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+else if (ViewBag.CannotDeleteReason != null)
+{
+    <div class="alert alert-danger">@ViewBag.CannotDeleteReason</div>
+}
+
+<div class="alert alert-warning">
+    Ви точно хочете деактивувати працівника <b>@Model.FullName</b>?
+    Після цього він не зможе увійти в систему.
+</div>
+
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="Id" />
+
+    <button type="submit" class="btn btn-danger" @(ViewBag.CannotDelete == true ? "disabled" : "")>Деактивувати</button>
+    <a asp-action="Index" class="btn btn-secondary">Скасувати</a>
+</form>

@@ -1,0 +1,34 @@
+﻿@model Composition_App.Models.StockOperation
+
+@{
+    ViewData["Title"] = "Деталі операції";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">Дата</dt>
+    <dd class="col-sm-9">@Model.CreatedAt</dd>
+
+    <dt class="col-sm-3">Товар</dt>
+    <dd class="col-sm-9">@Model.Product?.Name</dd>
+
+    <dt class="col-sm-3">Тип</dt>
+    <dd class="col-sm-9">@Model.OperationType.GetDisplayName()</dd>
+
+    <dt class="col-sm-3">Зміна</dt>
+    <dd class="col-sm-9">@Model.QuantityChange.ToString("0.###")</dd>
+
+    <dt class="col-sm-3">Залишок після</dt>
+    <dd class="col-sm-9">@((Model.StockAfterOperation?.ToString("0.###")) ?? "-")</dd>
+
+    <dt class="col-sm-3">Працівник</dt>
+    <dd class="col-sm-9">@Model.Employee?.FullName</dd>
+
+    <dt class="col-sm-3">Коментар</dt>
+    <dd class="col-sm-9">@Model.Comment</dd>
+</dl>
+
+<p>
+    <a asp-action="Index" class="btn btn-secondary">Назад</a>
+</p>

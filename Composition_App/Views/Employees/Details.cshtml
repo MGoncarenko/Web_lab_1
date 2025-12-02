@@ -1,0 +1,35 @@
+﻿@model Composition_App.Models.Employee
+
+@{
+    ViewData["Title"] = "Працівник";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<dl class="row">
+    <dt class="col-sm-2">ПІБ</dt>
+    <dd class="col-sm-10">@Model.FullName</dd>
+
+    <dt class="col-sm-2">Email</dt>
+    <dd class="col-sm-10">@Model.Email</dd>
+
+    <dt class="col-sm-2">Логін</dt>
+    <dd class="col-sm-10">@Model.UserName</dd>
+
+    <dt class="col-sm-2">Роль</dt>
+    <dd class="col-sm-10">@Model.Role</dd>
+
+    <dt class="col-sm-2">Активний</dt>
+    <dd class="col-sm-10">@(Model.IsActive ? "Так" : "Ні")</dd>
+
+    <dt class="col-sm-2">Створено</dt>
+    <dd class="col-sm-10">@Model.CreatedAt</dd>
+
+    <dt class="col-sm-2">Останній вхід</dt>
+    <dd class="col-sm-10">@Model.LastLoginAt</dd>
+</dl>
+
+<p>
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Редагувати</a>
+    <a asp-action="Index" class="btn btn-secondary">Назад</a>
+</p>

@@ -23,13 +23,21 @@ namespace Composition_App.Controllers.Api
             _context = context;
         }
 
-        // GET: /api/products
+        // GET: /api/products?skip=0&limit=20
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<ProductListItemDto>>> GetAll()
+        public async Task<ActionResult<ProductPageDto>> GetAll([FromQuery] int skip = 0, [FromQuery] int limit = 20)
         {
+            if (skip < 0) skip = 0;
+            if (limit <= 0) limit = 20;
+            if (limit > 100) limit = 100;
+
+            var total = await _context.Products.AsNoTracking().CountAsync();
+
             var items = await _context.Products
                 .AsNoTracking()
                 .OrderBy(p => p.Id)
+                .Skip(skip)
+                .Take(limit)
                 .Select(p => new ProductListItemDto
                 {
                     Id = p.Id,
@@ -43,7 +51,18 @@ namespace Composition_App.Controllers.Api
                 })
                 .ToListAsync();
 
-            return Ok(items);
+            var nextLink = (skip + limit < total)
+                ? $"/api/products?skip={skip + limit}&limit={limit}"
+                : null;
+
+            return Ok(new ProductPageDto
+            {
+                Skip = skip,
+                Limit = limit,
+                Total = total,
+                NextLink = nextLink,
+                Items = items
+            });
         }
 
         // POST: /api/products
@@ -214,6 +233,15 @@ namespace Composition_App.Controllers.Api
             };
 
             return Ok(result);
+        }
+
+        public class ProductPageDto
+        {
+            public int Skip { get; set; }
+            public int Limit { get; set; }
+            public int Total { get; set; }
+            public string? NextLink { get; set; }
+            public List<ProductListItemDto> Items { get; set; } = new();
         }
 
         // DELETE: /api/products/5

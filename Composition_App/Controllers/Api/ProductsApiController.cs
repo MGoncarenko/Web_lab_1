@@ -8,6 +8,7 @@ using Composition_App.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Composition_App.Controllers.Api
 {
@@ -17,10 +18,14 @@ namespace Composition_App.Controllers.Api
     public class ProductsApiController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly IMemoryCache _cache;
 
-        public ProductsApiController(AppDbContext context)
+        private const string ProductsCacheVersionKey = "api:products:version";
+
+        public ProductsApiController(AppDbContext context, IMemoryCache cache)
         {
             _context = context;
+            _cache = cache;
         }
 
         // GET: /api/products?skip=0&limit=20
@@ -30,6 +35,12 @@ namespace Composition_App.Controllers.Api
             if (skip < 0) skip = 0;
             if (limit <= 0) limit = 20;
             if (limit > 100) limit = 100;
+
+            var version = GetProductsCacheVersion();
+            var cacheKey = $"api:products:list:v{version}:skip={skip}:limit={limit}";
+
+            if (_cache.TryGetValue(cacheKey, out ProductPageDto? cached) && cached != null)
+                return Ok(cached);
 
             var total = await _context.Products.AsNoTracking().CountAsync();
 
@@ -55,14 +66,17 @@ namespace Composition_App.Controllers.Api
                 ? $"/api/products?skip={skip + limit}&limit={limit}"
                 : null;
 
-            return Ok(new ProductPageDto
+            var page = new ProductPageDto
             {
                 Skip = skip,
                 Limit = limit,
                 Total = total,
                 NextLink = nextLink,
                 Items = items
-            });
+            };
+
+            _cache.Set(cacheKey, page, TimeSpan.FromSeconds(60));
+            return Ok(page);
         }
 
         // POST: /api/products
@@ -96,6 +110,7 @@ namespace Composition_App.Controllers.Api
 
             _context.Products.Add(product);
             await _context.SaveChangesAsync();
+            BumpProductsCacheVersion();
 
             var result = new ProductListItemDto
             {
@@ -170,6 +185,12 @@ namespace Composition_App.Controllers.Api
         [HttpGet("{id:int}")]
         public async Task<ActionResult<ProductListItemDto>> GetById(int id)
         {
+            var version = GetProductsCacheVersion();
+            var cacheKey = $"api:products:id:v{version}:{id}";
+
+            if (_cache.TryGetValue(cacheKey, out ProductListItemDto? cached) && cached != null)
+                return Ok(cached);
+
             var item = await _context.Products
                 .AsNoTracking()
                 .Where(p => p.Id == id)
@@ -189,6 +210,7 @@ namespace Composition_App.Controllers.Api
             if (item == null)
                 return NotFound();
 
+            _cache.Set(cacheKey, item, TimeSpan.FromSeconds(60));
             return Ok(item);
         }
 
@@ -219,6 +241,7 @@ namespace Composition_App.Controllers.Api
             product.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
+            BumpProductsCacheVersion();
 
             var result = new ProductListItemDto
             {
@@ -234,6 +257,22 @@ namespace Composition_App.Controllers.Api
 
             return Ok(result);
         }
+
+        private int GetProductsCacheVersion()
+        {
+            if (_cache.TryGetValue(ProductsCacheVersionKey, out int v))
+                return v;
+
+            _cache.Set(ProductsCacheVersionKey, 0);
+            return 0;
+        }
+
+        private void BumpProductsCacheVersion()
+        {
+            var v = GetProductsCacheVersion();
+            _cache.Set(ProductsCacheVersionKey, v + 1);
+        }
+
 
         public class ProductPageDto
         {
@@ -259,6 +298,7 @@ namespace Composition_App.Controllers.Api
             product.IsActive = false;
             product.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
+            BumpProductsCacheVersion();
 
             return NoContent();
         }

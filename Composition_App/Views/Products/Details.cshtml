@@ -1,84 +1,139 @@
 ﻿@model Composition_App.Models.Product
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = $"Товар: {Model.Name}";
+
+    var isIntegerQty = Model.UnitOfMeasure == UnitOfMeasure.Piece || Model.UnitOfMeasure == UnitOfMeasure.Package;
+
+    var qtyText = isIntegerQty
+        ? decimal.Truncate(Model.StockQuantity).ToString("0")
+        : Model.StockQuantity.ToString("0.###");
+
+    var priceText = Model.Price.ToString("0.##");
+
+    var uomText = Model.UnitOfMeasure switch
+    {
+        UnitOfMeasure.Piece => "шт",
+        UnitOfMeasure.Package => "уп.",
+        UnitOfMeasure.Kilogram => "кг",
+        UnitOfMeasure.Gram => "г",
+        UnitOfMeasure.Liter => "л",
+        UnitOfMeasure.Milliliter => "мл",
+        _ => Model.UnitOfMeasure.ToString()
+    };
+
+    var statusText = Model.IsActive ? "Активний" : "Неактивний";
+    var statusBadge = Model.IsActive ? "bg-success" : "bg-secondary";
+
+    var createdText = Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm");
+    var updatedText = Model.UpdatedAt.HasValue
+        ? Model.UpdatedAt.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+        : "—";
 }
 
-<h1>Details</h1>
+<div class="container">
+    <div class="mb-3">
+        <a asp-action="Index" class="text-decoration-none">&larr; До списку товарів</a>
+    </div>
 
-<div>
-    <h4>Product</h4>
-    <hr />
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Sku)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Sku)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Name)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Name)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Description)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Description)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.UnitOfMeasure)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.UnitOfMeasure)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.StockQuantity)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.StockQuantity)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Price)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Price)
-        </dd>
-        <dt class="col-sm-2">
-            Зображення
-        </dt>
-        <dd class="col-sm-10">
-            @if (!string.IsNullOrWhiteSpace(Model.ImagePath))
-            {
-                <img src="@Url.Content(Model.ImagePath)"
-                     alt="@Model.Name"
-                     style="max-height:320px;max-width:100%;object-fit:contain;" />
-            }
-        </dd>
+    <div class="row g-4 align-items-start">
+        <!-- Image / status -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <span class="badge @statusBadge">@statusText</span>
+                            <span class="badge text-bg-light">SKU: @Model.Sku</span>
+                        </div>
+                    </div>
 
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.IsActive)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.IsActive)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.CreatedAt)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.CreatedAt)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.UpdatedAt)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.UpdatedAt)
-        </dd>
-    </dl>
-</div>
-<div>
-    <a asp-action="Edit" asp-route-id="@Model?.Id">Edit</a> |
-    <a asp-action="Index">Back to List</a>
+                    @if (!string.IsNullOrWhiteSpace(Model.ImagePath))
+                    {
+                        <div class="ratio ratio-4x3 bg-light rounded">
+                            <img src="@Url.Content(Model.ImagePath)"
+                                 alt="@Model.Name"
+                                 class="w-100 h-100 rounded"
+                                 style="object-fit:contain;" />
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="ratio ratio-4x3 bg-light rounded d-flex align-items-center justify-content-center text-muted">
+                            <div class="text-center">
+                                <div class="fw-semibold">Немає фото</div>
+                                <div class="small">Додай зображення в редагуванні</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Main info -->
+        <div class="col-lg-7">
+            <h1 class="display-6 mb-2">@Model.Name</h1>
+
+            <p class="text-muted mb-4">
+                @if (string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <span>Опис ще не додано — можна заповнити в редагуванні.</span>
+                }
+                else
+                {
+                    <span>@Model.Description</span>
+                }
+            </p>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="card border-0 bg-light">
+                        <div class="card-body">
+                            <div class="text-muted small">Залишок на складі</div>
+                            <div class="fs-3 fw-semibold">@qtyText</div>
+                            <div class="text-muted">@uomText</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card border-0 bg-light">
+                        <div class="card-body">
+                            <div class="text-muted small">Ціна</div>
+                            <div class="fs-3 fw-semibold">@priceText</div>
+                            <div class="text-muted">за 1 @uomText</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <h5 class="mb-2">Деталі</h5>
+                <div class="card">
+                    <div class="card-body">
+                        <div class="row g-2">
+                            <div class="col-sm-6">
+                                <div class="text-muted small">Одиниця виміру</div>
+                                <div class="fw-semibold">@uomText</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="text-muted small">Створено</div>
+                                <div class="fw-semibold">@createdText</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="text-muted small">Оновлено</div>
+                                <div class="fw-semibold">@updatedText</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4 d-flex gap-2 flex-wrap">
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Редагувати</a>
+                <a asp-controller="StockOperations" asp-action="Create" class="btn btn-outline-primary">Додати операцію складу</a>
+                <a asp-action="Index" class="btn btn-outline-secondary">Назад</a>
+            </div>
+        </div>
+    </div>
 </div>

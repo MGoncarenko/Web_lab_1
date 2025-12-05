@@ -1,95 +1,201 @@
-﻿@model IEnumerable<Composition_App.Models.Product>
+﻿@using System.Linq
+@model IEnumerable<Composition_App.Models.Product>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Товари";
+
+    var items = (Model ?? Enumerable.Empty<Composition_App.Models.Product>()).ToList();
+
+    var total = items.Count;
+    var activeCount = items.Count(p => p.IsActive);
+    var outOfStockCount = items.Count(p => p.StockQuantity <= 0);
+
+    string UomText(UnitOfMeasure uom) => uom switch
+    {
+        UnitOfMeasure.Piece => "шт",
+        UnitOfMeasure.Package => "уп.",
+        UnitOfMeasure.Kilogram => "кг",
+        UnitOfMeasure.Gram => "г",
+        UnitOfMeasure.Liter => "л",
+        UnitOfMeasure.Milliliter => "мл",
+        _ => uom.ToString()
+    };
+
+    string QtyText(Composition_App.Models.Product p)
+    {
+        var isInt = p.UnitOfMeasure == UnitOfMeasure.Piece || p.UnitOfMeasure == UnitOfMeasure.Package;
+        return isInt ? decimal.Truncate(p.StockQuantity).ToString("0") : p.StockQuantity.ToString("0.###");
+    }
+
+    string PriceText(Composition_App.Models.Product p) => p.Price.ToString("0.##");
 }
 
-<h1>Index</h1>
+<div class="container">
+    <div class="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-3">
+        <div>
+            <h1 class="display-6 mb-1">Товари</h1>
+            <div class="text-muted">
+                Швидкий перегляд залишків та керування товарами.
+            </div>
+        </div>
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.Sku)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Name)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Description)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.UnitOfMeasure)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.StockQuantity)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Price)
-            </th>
-            <th>
-                Зображення
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.IsActive)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.CreatedAt)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.UpdatedAt)
-            </th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(modelItem => item.Sku)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Name)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Description)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.UnitOfMeasure)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.StockQuantity)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Price)
-            </td>
-            <td>
-                @if (!string.IsNullOrWhiteSpace(item.ImagePath))
-                {
-                    <img src="@Url.Content(item.ImagePath)"
-                            alt="@item.Name"
-                            style="max-height:60px;max-width:100px;object-fit:cover;" />
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-action="Create" class="btn btn-primary">+ Додати товар</a>
+            <a asp-controller="StockOperations" asp-action="Create" class="btn btn-outline-primary">Додати операцію складу</a>
+        </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 bg-light">
+                <div class="card-body">
+                    <div class="text-muted small">Всього товарів</div>
+                    <div class="fs-3 fw-semibold">@total</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 bg-light">
+                <div class="card-body">
+                    <div class="text-muted small">Активні</div>
+                    <div class="fs-3 fw-semibold">@activeCount</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 bg-light">
+                <div class="card-body">
+                    <div class="text-muted small">Немає в наявності</div>
+                    <div class="fs-3 fw-semibold">@outOfStockCount</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tools -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-8">
+                    <label class="form-label mb-1">Пошук</label>
+                    <input id="productSearch" class="form-control"
+                           placeholder="Введи назву або SKU (артикул)..." />
+                    <div class="form-text">Пошук працює на цій сторінці без перезавантаження.</div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-check mt-4">
+                        <input class="form-check-input" type="checkbox" id="onlyActive" />
+                        <label class="form-check-label" for="onlyActive">
+                            Показувати тільки активні
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (!items.Any())
+    {
+        <div class="alert alert-info">
+            Поки що немає товарів. Натисни <strong>“Додати товар”</strong>, щоб створити перший.
+        </div>
+    }
+    else
+    {
+        <div class="row g-3" id="productsGrid">
+            @foreach (var p in items.OrderByDescending(x => x.IsActive).ThenBy(x => x.Name))
+            {
+                var statusBadge = p.IsActive ? "bg-success" : "bg-secondary";
+                var statusText = p.IsActive ? "Активний" : "Неактивний";
+                var inStock = p.StockQuantity > 0;
+                var stockBadge = inStock ? "text-bg-light" : "text-bg-warning";
+
+                <div class="col-md-6 col-lg-4 product-card"
+                     data-name="@($"{p.Name} {p.Sku}".ToLowerInvariant())"
+                     data-active="@(p.IsActive ? "1" : "0")">
+                    <div class="card h-100 shadow-sm">
+                        @if (!string.IsNullOrWhiteSpace(p.ImagePath))
+                        {
+                            <div class="bg-light" style="height:160px;">
+                                <img src="@Url.Content(p.ImagePath)"
+                                     alt="@p.Name"
+                                     class="w-100 h-100"
+                                     style="object-fit:contain;" />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="bg-light d-flex align-items-center justify-content-center text-muted"
+                                 style="height:160px;">
+                                Немає фото
+                            </div>
+                        }
+
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                <div>
+                                    <div class="fw-semibold">@p.Name</div>
+                                    <div class="small text-muted">SKU: @p.Sku</div>
+                                </div>
+                                <span class="badge @statusBadge">@statusText</span>
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="badge @stockBadge">
+                                    Залишок: @QtyText(p) @UomText(p.UnitOfMeasure)
+                                </span>
+                                <span class="badge text-bg-light">
+                                    Ціна: @PriceText(p) / @UomText(p.UnitOfMeasure)
+                                </span>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(p.Description))
+                            {
+                                <div class="text-muted small mt-3">
+                                    @(p.Description.Length > 120 ? p.Description.Substring(0, 120) + "…" : p.Description)
+                                </div>
+                            }
+                        </div>
+
+                        <div class="card-footer bg-white border-0 pt-0 pb-3">
+                            <div class="d-flex gap-2 flex-wrap">
+                                <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-outline-primary btn-sm">Деталі</a>
+                                <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-outline-secondary btn-sm">Редагувати</a>
+                                <a asp-action="Delete" asp-route-id="@p.Id" class="btn btn-outline-danger btn-sm">Деактивувати</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <script>
+            (function () {
+                const search = document.getElementById('productSearch');
+                const onlyActive = document.getElementById('onlyActive');
+                const cards = Array.from(document.querySelectorAll('.product-card'));
+
+                function applyFilters() {
+                    const q = (search.value || '').trim().toLowerCase();
+                    const activeOnly = onlyActive.checked;
+
+                    for (const c of cards) {
+                        const name = c.getAttribute('data-name') || '';
+                        const isActive = (c.getAttribute('data-active') || '0') === '1';
+
+                        const okQuery = !q || name.includes(q);
+                        const okActive = !activeOnly || isActive;
+
+                        c.style.display = (okQuery && okActive) ? '' : 'none';
+                    }
                 }
-            </td>
 
-            <td>
-                @Html.DisplayFor(modelItem => item.IsActive)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.CreatedAt)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.UpdatedAt)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
-            </td>
-        </tr>
-}
-    </tbody>
-</table>
+                search.addEventListener('input', applyFilters);
+                onlyActive.addEventListener('change', applyFilters);
+            })();
+        </script>
+    }
+</div>

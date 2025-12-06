@@ -1,0 +1,123 @@
+﻿@using System.Text.Json
+@model Composition_App.ViewModels.ReportsViewModel
+
+@{
+    ViewData["Title"] = "Аналітика";
+    ViewData["MetaDescription"] = "Аналітика складу: топ товарів за продажем та динаміка операцій по днях.";
+}
+
+<div class="container">
+    <div class="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-3">
+        <div>
+            <h1 class="display-6 mb-1">Аналітика</h1>
+            <div class="text-muted">
+                Топ товарів за продажем (Outgoing) та динаміка операцій по днях за останні @Model.Days днів.
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Топ-@Model.TopLimit товарів за продажем</h5>
+
+                    @if (Model.TopProductLabels.Count == 0)
+                    {
+                        <div class="alert alert-info mb-0">
+                            За обраний період немає операцій типу “Відвантаження” (Outgoing).
+                        </div>
+                    }
+                    else
+                    {
+                        <canvas id="topSalesChart" height="220"></canvas>
+                        <div class="form-text mt-2">
+                            Значення — сумарна кількість по операціях <strong>Outgoing</strong> (в одиницях товару).
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Динаміка операцій по днях</h5>
+                    <canvas id="dailyOpsChart" height="220"></canvas>
+                    <div class="form-text mt-2">
+                        Значення — кількість операцій (усі типи) за кожен день.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script type="application/json" id="dailyLabelsJson">@Html.Raw(JsonSerializer.Serialize(Model.DailyLabels))</script>
+
+<script type="application/json" id="dailyIncomingJson">@Html.Raw(JsonSerializer.Serialize(Model.DailyIncomingCounts))</script>
+<script type="application/json" id="dailyOutgoingJson">@Html.Raw(JsonSerializer.Serialize(Model.DailyOutgoingCounts))</script>
+<script type="application/json" id="dailyWriteOffJson">@Html.Raw(JsonSerializer.Serialize(Model.DailyWriteOffCounts))</script>
+<script type="application/json" id="dailyAdjustmentJson">@Html.Raw(JsonSerializer.Serialize(Model.DailyAdjustmentCounts))</script>
+
+<script type="application/json" id="topLabelsJson">@Html.Raw(JsonSerializer.Serialize(Model.TopProductLabels))</script>
+<script type="application/json" id="topValuesJson">@Html.Raw(JsonSerializer.Serialize(Model.TopProductQuantities))</script>
+
+<script>
+    const dailyLabels = JSON.parse(document.getElementById('dailyLabelsJson')?.textContent || "[]");
+
+    const incomingCounts = JSON.parse(document.getElementById('dailyIncomingJson')?.textContent || "[]");
+    const outgoingCounts = JSON.parse(document.getElementById('dailyOutgoingJson')?.textContent || "[]");
+    const writeOffCounts = JSON.parse(document.getElementById('dailyWriteOffJson')?.textContent || "[]");
+    const adjustmentCounts = JSON.parse(document.getElementById('dailyAdjustmentJson')?.textContent || "[]");
+
+    const topLabels = JSON.parse(document.getElementById('topLabelsJson')?.textContent || "[]");
+    const topValues = JSON.parse(document.getElementById('topValuesJson')?.textContent || "[]");
+
+    const dailyCtx = document.getElementById('dailyOpsChart');
+    if (dailyCtx) {
+        new Chart(dailyCtx, {
+            type: 'bar',
+            data: {
+                labels: dailyLabels,
+                datasets: [
+                    { label: 'Надходження', data: incomingCounts, backgroundColor: 'rgba(54, 162, 235, 0.6)' },
+                    { label: 'Відвантаження', data: outgoingCounts, backgroundColor: 'rgba(75, 192, 192, 0.6)' },
+                    { label: 'Списання', data: writeOffCounts, backgroundColor: 'rgba(255, 99, 132, 0.6)' },
+                    { label: 'Корекція', data: adjustmentCounts, backgroundColor: 'rgba(255, 206, 86, 0.6)' }
+                ]
+            },
+            options: {
+                scales: {
+                    x: { stacked: true },
+                    y: {
+                        stacked: true,
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    const topCtx = document.getElementById('topSalesChart');
+    if (topCtx && topLabels.length > 0) {
+        new Chart(topCtx, {
+            type: 'bar',
+            data: {
+                labels: topLabels,
+                datasets: [{
+                    label: 'Кількість продано',
+                    data: topValues
+                }]
+            },
+            options: {
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+</script>

@@ -35,6 +35,10 @@
                             <a class="nav-link text-dark" asp-area="" asp-controller="StockOperations" asp-action="Index">Операції складу</a>
                         </li>
 
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Reports" asp-action="Index">Аналітика</a>
+                        </li>
+
                         @if (User.IsInRole("Admin"))
                         {
                             <li class="nav-item">

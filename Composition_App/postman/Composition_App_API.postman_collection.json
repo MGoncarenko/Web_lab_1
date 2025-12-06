@@ -1,0 +1,294 @@
+{
+  "info": {
+    "_postman_id": "71cc42f8-6b84-4f78-9c94-9e9e2c6a6f4a",
+    "name": "Composition_App API (QA1)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "GET products (list, pagination)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Api-Key",
+            "value": "{{apiKey}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/api/products?skip=0&limit=5"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+              "const json = pm.response.json();",
+              "pm.test('Has paging fields', function () {",
+              "  pm.expect(json).to.have.property('skip');",
+              "  pm.expect(json).to.have.property('limit');",
+              "  pm.expect(json).to.have.property('total');",
+              "  pm.expect(json).to.have.property('items');",
+              "});",
+              "pm.test('Items is array', function () { pm.expect(json.items).to.be.an('array'); });",
+              "pm.test('NextLink is null or string', function () {",
+              "  pm.expect(json.nextLink === null || typeof json.nextLink === 'string').to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST product (create)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Api-Key",
+            "value": "{{apiKey}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"name\": \"Postman тест-товар\",\n  \"description\": \"Створено автотестом QA1\",\n  \"unitOfMeasure\": 1,\n  \"stockQuantity\": 5,\n  \"price\": 12.34,\n  \"imagePath\": null,\n  \"isActive\": true\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/products"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.set('sku', 'pm-' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+              "const json = pm.response.json();",
+              "pm.test('Has id', function () { pm.expect(json).to.have.property('id'); });",
+              "pm.environment.set('productId', json.id);",
+              "pm.test('IsActive true', function () { pm.expect(json.isActive).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET product by id",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Api-Key",
+            "value": "{{apiKey}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/api/products/{{productId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+              "const json = pm.response.json();",
+              "pm.test('Id matches', function () { pm.expect(String(json.id)).to.eql(String(pm.environment.get('productId'))); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT product (update)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-Api-Key",
+            "value": "{{apiKey}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"name\": \"Postman тест-товар (оновлено)\",\n  \"description\": \"Оновлено автотестом QA1\",\n  \"unitOfMeasure\": 1,\n  \"stockQuantity\": 7,\n  \"price\": 99.99,\n  \"imagePath\": null,\n  \"isActive\": true\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/products/{{productId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+              "const json = pm.response.json();",
+              "pm.test('Updated name', function () { pm.expect(json.name).to.include('оновлено'); });",
+              "pm.test('StockQuantity updated', function () { pm.expect(json.stockQuantity).to.eql(7); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE product (soft-delete)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-Api-Key",
+            "value": "{{apiKey}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/api/products/{{productId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 204', function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET product after delete (isActive=false)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Api-Key",
+            "value": "{{apiKey}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/api/products/{{productId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+              "const json = pm.response.json();",
+              "pm.test('IsActive false', function () { pm.expect(json.isActive).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST product validation (Piece + дробова кількість => 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Api-Key",
+            "value": "{{apiKey}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"name\": \"Invalid Qty\",\n  \"description\": \"Should fail\",\n  \"unitOfMeasure\": 1,\n  \"stockQuantity\": 1.5,\n  \"price\": 10,\n  \"imagePath\": null,\n  \"isActive\": true\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/products"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.set('sku', 'pm-invalid-' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', function () { pm.response.to.have.status(400); });",
+              "const json = pm.response.json();",
+              "pm.test('Has errors.StockQuantity', function () {",
+              "  pm.expect(json).to.have.property('errors');",
+              "  pm.expect(json.errors).to.have.property('StockQuantity');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

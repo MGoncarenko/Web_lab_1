@@ -4,6 +4,7 @@
     ViewData["Title"] = $"Товар: {Model.Name}";
 
     var isIntegerQty = Model.UnitOfMeasure == UnitOfMeasure.Piece || Model.UnitOfMeasure == UnitOfMeasure.Package;
+    ViewData["MetaDescription"] = $"Деталі товару {Model.Name}. SKU: {Model.Sku}. Залишок: {Model.StockQuantity}.";
 
     var qtyText = isIntegerQty
         ? decimal.Truncate(Model.StockQuantity).ToString("0")

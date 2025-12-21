@@ -3,6 +3,7 @@
 
 @{
     ViewData["Title"] = "Товари";
+    ViewData["MetaDescription"] = "Список товарів складу: перегляд залишків, ціни, статус активності та швидкий пошук.";
 
     var items = (Model ?? Enumerable.Empty<Composition_App.Models.Product>()).ToList();
 
